@@ -18,7 +18,9 @@ function errorName(error) {
   return error instanceof Error ? error.name : 'unknown';
 }
 
-const database = new ProbeDatabase(`perechen-dexie-probe-${crypto.randomUUID()}`);
+const database = new ProbeDatabase(
+  `perechen-dexie-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+);
 
 try {
   await database.open();
