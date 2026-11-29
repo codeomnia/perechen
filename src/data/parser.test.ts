@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseListDocument } from '../../scripts/parse-lists.mjs';
 
-const fixturePath = fileURLToPath(new URL('./fixtures/list-parser.html', import.meta.url));
+const fixturePath = resolve(process.cwd(), 'src', 'data', 'fixtures', 'list-parser.html');
 
 describe('парсер перечней', () => {
   it('сохраняет разделы, сроки и примечания, а также сообщает об аномалиях', async () => {
