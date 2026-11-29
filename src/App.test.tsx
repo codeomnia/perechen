@@ -25,5 +25,6 @@ describe('project initialization', () => {
     expect(screen.getByRole('heading', { name: 'Перечни' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Статьи' })).toBeInTheDocument();
     expect(screen.getByText('Настройки и синхронизация')).toBeInTheDocument();
+    expect(screen.getByText(/Юридическую значимость имеют официальные тексты перечней/)).toBeInTheDocument();
   });
 });
