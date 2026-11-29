@@ -79,31 +79,42 @@ describe('локальная база данных', () => {
     expect(await getAppSettings(database)).toMatchObject(settings);
   });
 
-  it('загружает структуру с известными реквизитами, не перезаписывая данные', async () => {
+  it('загружает перечни ПМР с фактическими статьями и не перезаписывает данные', async () => {
     const database = createTestDatabase();
     await database.open();
 
     await seedLists(database);
 
-    const seededList = await database.lists.where('code').equals('rosarchiv-order-77').first();
+    const seededList = await database.lists.where('code').equals('pmr-general-2020').first();
     expect(seededList).toMatchObject({
-      source: 'Приказ Росархива от 02.12.2020 № 77',
+      source: 'Приказ Государственной службы управления документацией и архивами ПМР от 12.05.2020 № 33; регистрационный № 9568 от 25.06.2020; САЗ 20-26',
       sourceStatus: 'confirmation_required',
     });
-    expect(seededList?.title).toBe('Перечень типовых архивных документов… с указанием сроков хранения');
     if (!seededList?.id) throw new Error('В IndexedDB не присвоен идентификатор перечня.');
     await database.lists.update(seededList.id, { title: 'Изменено пользователем' });
     await seedLists(database);
-    expect(await database.lists.where('code').equals('rosarchiv-order-77').first()).toMatchObject({
+    expect(await database.lists.where('code').equals('pmr-general-2020').first()).toMatchObject({
       title: 'Изменено пользователем',
     });
-    expect(await database.lists.count()).toBe(3);
-    expect(await database.lists.where('code').equals('rosarchiv-order-236').first()).toMatchObject({
-      source: 'Приказ Росархива от 20.12.2019 № 236',
-      sourceStatus: 'confirmation_required',
-    });
-    expect(await database.lists.where('code').equals('culture-order-526').first()).toMatchObject({
-      source: 'Приказ Минкультуры от 31.03.2015 № 526',
+    expect(await database.lists.count()).toBe(7);
+
+    const expectedArticleCounts = {
+      'pmr-courts-2013': 262,
+      'pmr-education-2020': 1010,
+      'pmr-general-2020': 652,
+      'pmr-general-2021': 652,
+      'pmr-health-2020': 1102,
+      'pmr-mvd-2015': 442,
+      'pmr-social-2020': 371,
+    };
+    for (const [code, expectedCount] of Object.entries(expectedArticleCounts)) {
+      const list = await database.lists.where('code').equals(code).first();
+      if (!list?.id) throw new Error(`В IndexedDB не загружен перечень ${code}.`);
+      expect(await database.articles.where('list_id').equals(list.id).count()).toBe(expectedCount);
+    }
+
+    expect(await database.lists.where('code').equals('pmr-general-2021').first()).toMatchObject({
+      source: 'Приказ Государственной службы управления документацией и архивами ПМР от 15.06.2021 № 58; регистрационный № 10403 от 21.07.2021; САЗ 21-29',
       sourceStatus: 'confirmation_required',
     });
   });

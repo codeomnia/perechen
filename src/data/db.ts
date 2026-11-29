@@ -19,7 +19,11 @@ export interface ArticleRecord {
   list_id: string;
   index: string;
   title: string;
+  retentionPeriod?: string;
   notes: string;
+  section?: string[];
+  qualifiers?: string[];
+  needsReview?: boolean;
 }
 
 export interface NomenclatureRecord {
