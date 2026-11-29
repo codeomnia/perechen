@@ -44,4 +44,3 @@ export async function loginToCloud() {
   if (!db.cloud) throw new Error('Dexie Cloud не настроен.');
   await db.cloud.login();
 }
-
