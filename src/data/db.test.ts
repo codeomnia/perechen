@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie, { type Table } from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { seedLists } from './seed';
 import { createDatabase } from './db';
@@ -22,6 +23,75 @@ afterEach(async () => {
 });
 
 describe('локальная база данных', () => {
+  it('проверяет фактическое behaviour ключей Dexie для итоговой схемы v1', async () => {
+    class ProbeDatabase extends Dexie {
+      lists!: Table<{ id?: string; code: string }, string>;
+      articles!: Table<{ id?: string; code: string; listId: string }, string>;
+
+      constructor(name: string) {
+        super(name);
+        this.version(1).stores({
+          lists: '@id, &code',
+          articles: '@id, code, listId, [listId+code]',
+        });
+      }
+    }
+
+    const database = new ProbeDatabase(`perechen-probe-${crypto.randomUUID()}`);
+
+    try {
+      await database.open();
+
+      const firstListId = await database.lists.put({ code: '01-02' });
+      let uniqueCodeConstraintError: unknown;
+      try {
+        await database.lists.put({ code: '01-02' });
+      } catch (error) {
+        uniqueCodeConstraintError = error;
+      }
+      expect(uniqueCodeConstraintError).toBeInstanceOf(DOMException);
+      expect((uniqueCodeConstraintError as DOMException).name).toBe('ConstraintError');
+
+      const firstArticleId = await database.articles.put({ code: '01-02', listId: 'A' });
+      const sameCodeDifferentListId = await database.articles.put({ code: '01-02', listId: 'B' });
+      const duplicateSameListId = await database.articles.put({ code: '01-02', listId: 'A' });
+      const compoundSameListButExplicitId = await database.articles.put({
+        id: 'explicit-article',
+        code: '01-02',
+        listId: 'A',
+      });
+
+      expect(await database.articles.get(firstArticleId)).toBeDefined();
+      expect(await database.articles.get(sameCodeDifferentListId)).toBeDefined();
+      expect(await database.articles.get(duplicateSameListId)).toBeDefined();
+      expect(compoundSameListButExplicitId).toBe('explicit-article');
+
+      const autoIdOne = await database.articles.put({ code: 'auto-one', listId: 'C' });
+      const autoIdTwo = await database.articles.put({ code: 'auto-two', listId: 'C' });
+      expect(autoIdOne).not.toBe('');
+      expect(autoIdTwo).not.toBe('');
+      expect(autoIdOne).not.toBe(autoIdTwo);
+      expect(await database.articles.get(autoIdOne)).toBeDefined();
+      expect(await database.articles.get(autoIdTwo)).toBeDefined();
+
+      console.info(
+        '[Dexie probe]',
+        JSON.stringify({
+          uniqueCode: (uniqueCodeConstraintError as DOMException).name,
+          compoundSameKeyDifferentListIds: 'allowed',
+          compoundSameKeySameListId: 'allowed',
+          autoIdOne,
+          autoIdTwo,
+          explicitId: compoundSameListButExplicitId,
+          firstListId,
+        }),
+      );
+    } finally {
+      database.close();
+      await database.delete();
+    }
+  });
+
   it('создаёт, читает, изменяет и удаляет перечни и статьи', async () => {
     const database = createTestDatabase();
     await database.open();
@@ -104,7 +174,7 @@ describe('локальная база данных', () => {
       'pmr-general-2020': 652,
       'pmr-general-2021': 652,
       'pmr-health-2020': 1102,
-      'pmr-mvd-2015': 442,
+      'pmr-mvd-2015': 441,
       'pmr-social-2020': 371,
     };
     for (const [code, expectedCount] of Object.entries(expectedArticleCounts)) {
@@ -112,6 +182,20 @@ describe('локальная база данных', () => {
       if (!list?.id) throw new Error(`В IndexedDB не загружен перечень ${code}.`);
       expect(await database.articles.where('list_id').equals(list.id).count()).toBe(expectedCount);
     }
+
+    let totalArticleCount = 0;
+    for (const list of await database.lists.toArray()) {
+      if (!list.id) throw new Error(`У перечня ${list.code} отсутствует идентификатор.`);
+      const articles = await database.articles.where('list_id').equals(list.id).toArray();
+      totalArticleCount += articles.length;
+      const seenIndexes = new Set<string>();
+      for (const article of articles) {
+        const key = `${article.list_id}:${article.index}`;
+        expect(seenIndexes.has(key)).toBe(false);
+        seenIndexes.add(key);
+      }
+    }
+    expect(totalArticleCount).toBe(4490);
 
     expect(await database.lists.where('code').equals('pmr-general-2021').first()).toMatchObject({
       source: 'Приказ Государственной службы управления документацией и архивами ПМР от 15.06.2021 № 58; регистрационный № 10403 от 21.07.2021; САЗ 21-29',

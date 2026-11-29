@@ -103,6 +103,59 @@ describe('парсер перечней', () => {
     ]);
   });
 
+  it('присоединяет безиндексный хвост к статье и склеивает перенос слова через дефис', () => {
+    const result = parseListDocument(
+      [
+        '№\tВид документа\tСрок хранения\tСрок хранения\tПримечание',
+        '\t\tМВД ПМР\tПодразделения системы МВД\t',
+        '361\tЖурналы учета:\t\t\t',
+        '\tв) испытаний средств пожаротени-\t\t\t',
+        '\tческого вооружения;\t5 лет\t5 лет\t',
+        '362\tСледующая статья\t3 года\t3 года\t',
+      ].join('\n'),
+      {
+        code: 'continuation-list',
+        title: 'Проверка продолжений',
+        source: 'Тестовый фрагмент',
+        sourceStatus: 'confirmation_required',
+      },
+    );
+
+    expect(result.articles).toHaveLength(2);
+    expect(result.articles[0]).toMatchObject({
+      index: '361',
+      title: 'Журналы учета:; в) испытаний средств пожаротени-ческого вооружения;',
+      retentionPeriod: 'в) испытаний средств пожаротени-ческого вооружения: МВД ПМР: 5 лет; Подразделения системы МВД: 5 лет',
+      needsReview: false,
+    });
+    expect(result.report).toMatchObject({
+      articleCount: 2,
+      unrecognizedIndexes: [],
+    });
+  });
+
+  it('не присоединяет заголовок раздела к предыдущей статье', () => {
+    const result = parseListDocument(
+      [
+        '1\tДокумент\t5 лет',
+        '\tРаздел II. Отдельный раздел',
+        '2\tДругой документ\t3 года',
+      ].join('\n'),
+      {
+        code: 'section-list',
+        title: 'Проверка разделов',
+        source: 'Тестовый фрагмент',
+        sourceStatus: 'confirmation_required',
+      },
+    );
+
+    expect(result.articles).toHaveLength(2);
+    expect(result.articles[1]).toMatchObject({
+      index: '2',
+      section: ['Раздел II. Отдельный раздел'],
+    });
+  });
+
   it('отказывается строить данные из таблицы с ненадёжными колонками', () => {
     const source = [
       '┌──────┬──────────────┬───────────────┬───────────┐',

@@ -189,9 +189,20 @@ function retentionFromCells(cells, start, end, labelOffset, labels) {
 }
 
 function appendContinuation(article, label, retentionPeriod, notes = '') {
-  article.title = [article.title, label].filter(Boolean).join('; ');
+  const joinsHyphenatedWord = article.title.endsWith('-') &&
+    !/^[А-ЯЁA-Zа-яёa-z]\)/u.test(label.trim());
+  const lastTitleSeparator = article.title.lastIndexOf('; ');
+  const previousTitlePart = article.title.slice(lastTitleSeparator < 0 ? 0 : lastTitleSeparator + 2);
+  const retentionLabel = (joinsHyphenatedWord
+    ? `${previousTitlePart}${label}`
+    : label
+  ).replace(/[;,]\s*$/u, '');
+
+  article.title = joinsHyphenatedWord
+    ? `${article.title}${label}`
+    : [article.title.replace(/;\s*$/u, ''), label].filter(Boolean).join('; ');
   if (retentionPeriod) {
-    article.retentionPeriod = [article.retentionPeriod, `${label}: ${retentionPeriod}`]
+    article.retentionPeriod = [article.retentionPeriod, `${retentionLabel}: ${retentionPeriod}`]
       .filter(Boolean)
       .join('; ');
   }
@@ -259,7 +270,16 @@ export function parseListDocument(sourceText, metadata) {
     if (populatedCells.length === 0) continue;
     if (isColumnNumberRow(cells)) continue;
 
-    if (isSectionRow(populatedCells)) {
+    const rawIndexCell = cells[0]?.trim() ?? '';
+    const continuationTitle = cells[1]?.trim() ?? '';
+    const isUnindexedContinuation = Boolean(
+      lastArticle &&
+      !rawIndexCell &&
+      continuationTitle &&
+      (/^[а-яёa-z]/u.test(continuationTitle) || /^[А-ЯЁA-Z]\)/u.test(continuationTitle)),
+    );
+
+    if (!isUnindexedContinuation && isSectionRow(populatedCells)) {
       const heading = populatedCells[0];
       const depth = sectionDepth(heading);
       section = [...section.slice(0, depth), heading];
@@ -267,7 +287,6 @@ export function parseListDocument(sourceText, metadata) {
       continue;
     }
 
-    const rawIndexCell = cells[0]?.trim() ?? '';
     const rawIndex = rawIndexCell.replace(/[.)]$/, '');
     if (isHeader(rawIndex)) continue;
     const index = normalizeIndex(rawIndex);
