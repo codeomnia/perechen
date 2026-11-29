@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie, { type Table } from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { seedLists } from './seed';
 import { createDatabase } from './db';
@@ -22,6 +23,76 @@ afterEach(async () => {
 });
 
 describe('локальная база данных', () => {
+  it('проверяет фактическое behavior ключей Dexie для схемы v1', async () => {
+    class ProbeDatabase extends Dexie {
+      lists!: Table<{ id?: string; code: string }, string>;
+      articles!: Table<{ id?: string; code: string; listId: string }, string>;
+
+      constructor(name: string) {
+        super(name);
+        this.version(1).stores({
+          lists: '@id, &code',
+          articles: '@id, code, listId, [listId+code]',
+        });
+      }
+    }
+
+    const database = new ProbeDatabase(`perechen-probe-${crypto.randomUUID()}`);
+    await database.open();
+
+    try {
+      const firstListId = await database.lists.put({ code: '01-02' });
+      const uniqueCode = await database.lists
+        .put({ code: '01-02' })
+        .then(() => 'allowed')
+        .catch((error: unknown) =>
+          typeof error === 'object' && error !== null && 'name' in error
+            ? String(error.name)
+            : 'unknown',
+        );
+
+      const firstArticleId = await database.articles.put({ code: '01-02', listId: 'A' });
+      const compoundDifferentListId = await database.articles.put({
+        code: '01-02',
+        listId: 'B',
+      });
+      const compoundSameListId = await database.articles.put({
+        code: '01-02',
+        listId: 'A',
+      });
+      const explicitArticleId = await database.articles.put({
+        id: 'explicit-article',
+        code: 'explicit-code',
+        listId: 'D',
+      });
+      const autoIdOne = await database.articles.put({ code: 'auto-one', listId: 'C' });
+      const autoIdTwo = await database.articles.put({ code: 'auto-two', listId: 'C' });
+
+      expect(uniqueCode).not.toBe('allowed');
+      expect(firstArticleId).not.toBe('');
+      expect(compoundDifferentListId).not.toBe('');
+      expect(compoundSameListId).not.toBe('');
+      expect(explicitArticleId).toBe('explicit-article');
+      expect(autoIdOne).not.toBe('');
+      expect(autoIdTwo).not.toBe('');
+      expect(autoIdOne).not.toBe(autoIdTwo);
+
+      console.info('[Dexie probe]', JSON.stringify({
+        uniqueCode,
+        compoundDifferentListId: Boolean(await database.articles.get(compoundDifferentListId)),
+        compoundSameListId: Boolean(await database.articles.get(compoundSameListId)),
+        explicitArticleId,
+        autoIdOne,
+        autoIdTwo,
+        idsAreDistinct: autoIdOne !== autoIdTwo,
+        firstListId,
+      }));
+    } finally {
+      database.close();
+      await database.delete();
+    }
+  });
+
   it('создаёт, читает, изменяет и удаляет перечни и статьи', async () => {
     const database = createTestDatabase();
     await database.open();
