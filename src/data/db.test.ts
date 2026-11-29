@@ -88,7 +88,7 @@ describe('локальная база данных', () => {
     const seededList = await database.lists.where('code').equals('pmr-general-2020').first();
     expect(seededList).toMatchObject({
       source: 'Приказ Государственной службы управления документацией и архивами ПМР от 12.05.2020 № 33; регистрационный № 9568 от 25.06.2020; САЗ 20-26',
-      sourceStatus: 'confirmation_required',
+      sourceStatus: 'confirmed',
     });
     if (!seededList?.id) throw new Error('В IndexedDB не присвоен идентификатор перечня.');
     await database.lists.update(seededList.id, { title: 'Изменено пользователем' });
@@ -129,7 +129,7 @@ describe('локальная база данных', () => {
 
     expect(await database.lists.where('code').equals('pmr-general-2021').first()).toMatchObject({
       source: 'Приказ Государственной службы управления документацией и архивами ПМР от 15.06.2021 № 58; регистрационный № 10403 от 21.07.2021; САЗ 21-29',
-      sourceStatus: 'confirmation_required',
+      sourceStatus: 'confirmed',
     });
   });
 
