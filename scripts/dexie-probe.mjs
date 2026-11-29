@@ -18,9 +18,10 @@ function errorName(error) {
   return error instanceof Error ? error.name : 'unknown';
 }
 
-const database = new ProbeDatabase(
-  `perechen-dexie-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-);
+const probeName =
+  `perechen-dexie-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+await Dexie.delete(probeName);
+const database = new ProbeDatabase(probeName);
 
 try {
   await database.open();
