@@ -101,7 +101,7 @@ export class PerechenDatabase extends Dexie {
 
     this.version(1).stores({
       lists: '@id, &code, title',
-      articles: '@id, list_id',
+      articles: '@id, index, list_id, [list_id+index]',
       nomenclatures: '@id',
       nomenclature_items: '@id, nomenclature_id',
       acts: '@id',

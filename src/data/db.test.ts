@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie, { type Table } from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
 import { seedLists } from './seed';
 import { createDatabase } from './db';
@@ -22,6 +23,54 @@ afterEach(async () => {
 });
 
 describe('локальная база данных', () => {
+  it('проверяет compound-индекс и auto/explicit ключи статей', async () => {
+    class ArticleProbeDatabase extends Dexie {
+      articles!: Table<{ id?: string; index: string; listId: string }, string>;
+
+      constructor(name: string) {
+        super(name);
+        this.version(1).stores({
+          articles: '@id, index, listId, [listId+index]',
+        });
+      }
+    }
+
+    const database = new ArticleProbeDatabase(`perechen-probe-${crypto.randomUUID()}`);
+    await database.open();
+
+    try {
+      const firstId = await database.articles.put({ index: '01-02', listId: 'A' });
+      const differentListId = await database.articles.put({ index: '01-02', listId: 'B' });
+      const sameListId = await database.articles.put({ index: '01-02', listId: 'A' });
+      const explicitId = await database.articles.put({
+        id: 'explicit-article',
+        index: 'explicit',
+        listId: 'A',
+      });
+      const autoIdOne = await database.articles.put({ index: 'auto-one', listId: 'C' });
+      const autoIdTwo = await database.articles.put({ index: 'auto-two', listId: 'C' });
+
+      expect(await database.articles.get(firstId)).toBeDefined();
+      expect(await database.articles.get(differentListId)).toBeDefined();
+      expect(await database.articles.get(sameListId)).toBeDefined();
+      expect(await database.articles.get(explicitId)).toMatchObject({ id: 'explicit-article' });
+      expect(autoIdOne).not.toBe('');
+      expect(autoIdTwo).not.toBe('');
+      expect(autoIdOne).not.toBe(autoIdTwo);
+
+      console.info('[Dexie article probe]', JSON.stringify({
+        compoundDifferentListId: 'allowed',
+        compoundSameListId: 'allowed',
+        explicitId,
+        autoIdOne,
+        autoIdTwo,
+      }));
+    } finally {
+      database.close();
+      await database.delete();
+    }
+  });
+
   it('создаёт, читает, изменяет и удаляет перечни и статьи', async () => {
     const database = createTestDatabase();
     await database.open();
