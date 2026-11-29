@@ -1,16 +1,6 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 
-class ProbeDatabase extends Dexie {
-  constructor(name) {
-    super(name);
-    this.version(1).stores({
-      lists: '@id, &code',
-      articles: '@id, code, listId, [listId+code]',
-    });
-  }
-}
-
 function errorName(error) {
   if (typeof error === 'object' && error !== null && 'name' in error) {
     return String(error.name);
@@ -21,7 +11,11 @@ function errorName(error) {
 const probeName =
   `perechen-dexie-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 await Dexie.delete(probeName);
-const database = new ProbeDatabase(probeName);
+const database = new Dexie(probeName);
+database.version(1).stores({
+  lists: '@id, &code',
+  articles: '@id, code, listId, [listId+code]',
+});
 
 try {
   await database.open();
