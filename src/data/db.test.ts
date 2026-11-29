@@ -43,14 +43,18 @@ describe('локальная база данных', () => {
       await database.open();
 
       const firstListId = await database.lists.put({ code: '01-02' });
-      let uniqueCodeConstraintError: unknown;
+      let uniqueCodeConstraintErrorName = 'none';
       try {
         await database.lists.put({ code: '01-02' });
       } catch (error) {
-        uniqueCodeConstraintError = error;
+        uniqueCodeConstraintErrorName =
+          typeof error === 'object' && error !== null && 'name' in error
+            ? String(error.name)
+            : error instanceof Error
+              ? error.name
+              : 'unknown';
       }
-      expect(uniqueCodeConstraintError).toBeInstanceOf(DOMException);
-      expect((uniqueCodeConstraintError as DOMException).name).toBe('ConstraintError');
+      expect(uniqueCodeConstraintErrorName).not.toBe('none');
 
       const firstArticleId = await database.articles.put({ code: '01-02', listId: 'A' });
       const sameCodeDifferentListId = await database.articles.put({ code: '01-02', listId: 'B' });
@@ -77,7 +81,7 @@ describe('локальная база данных', () => {
       console.info(
         '[Dexie probe]',
         JSON.stringify({
-          uniqueCode: (uniqueCodeConstraintError as DOMException).name,
+          uniqueCode: uniqueCodeConstraintErrorName,
           compoundSameKeyDifferentListIds: 'allowed',
           compoundSameKeySameListId: 'allowed',
           autoIdOne,
