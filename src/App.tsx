@@ -94,12 +94,13 @@ export default function App() {
   const [seedReady, setSeedReady] = useState(false);
 
   const selectedList = lists.find((list) => list.id === selectedListId);
-  const articles = useLiveQuery(
+  const articlesFromDatabase = useLiveQuery(
     () => selectedListId
       ? db.articles.where('list_id').equals(selectedListId).sortBy('index')
       : Promise.resolve([] as ArticleRecord[]),
     [selectedListId],
-  ) ?? [];
+  );
+  const articles = articlesFromDatabase ?? [];
 
   useEffect(() => {
     let active = true;
@@ -366,7 +367,9 @@ export default function App() {
                 </div>
                 <span className="count-badge">{articles.length}</span>
               </div>
-              {articles.length > 0 ? (
+              {articlesFromDatabase === undefined ? (
+                <p className="empty-state" role="status">Загружаем статьи…</p>
+              ) : articles.length > 0 ? (
                 <ul className="article-list">
                   {articles.map((article) => {
                     const isMvdContinuation = selectedList.code === 'pmr-mvd-2015' && article.index === '361';

@@ -52,8 +52,8 @@ describe('project initialization', () => {
     fireEvent.click(await screen.findByText(courts.title));
 
     expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeInTheDocument();
-    expect(screen.getByText('262', { exact: true })).toBeInTheDocument();
-    expect(screen.getByText('Требует проверки исходного текста')).toBeInTheDocument();
+    expect(await screen.findByText('262', { exact: true })).toBeInTheDocument();
+    expect(await screen.findByText('Требует проверки исходного текста')).toBeInTheDocument();
     expect(screen.getAllByText('Срок хранения').length).toBeGreaterThan(0);
     expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '← К перечням' })).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe('project initialization', () => {
     fireEvent.click(await screen.findByText(mvd.title));
 
     expect(await screen.findByText('Продолжение статьи 361')).toBeInTheDocument();
-    expect(screen.getByText('361', { exact: true })).toBeInTheDocument();
+    expect(await screen.findByText('361', { exact: true })).toBeInTheDocument();
   });
 
   it('shows the invitation instead of article cards when no list has been selected', async () => {
