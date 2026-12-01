@@ -52,7 +52,7 @@ describe('project initialization', () => {
     fireEvent.click(await screen.findByText(courts.title));
 
     expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeInTheDocument();
-    expect(await screen.findByText('262', { exact: true })).toBeInTheDocument();
+    expect((await screen.findAllByText('262', { exact: true })).length).toBeGreaterThan(0);
     expect(await screen.findByText('Требует проверки исходного текста')).toBeInTheDocument();
     expect(screen.getAllByText('Срок хранения').length).toBeGreaterThan(0);
     expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toBeInTheDocument();
