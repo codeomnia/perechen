@@ -35,7 +35,7 @@ describe('project initialization', () => {
 
     expect(await screen.findByRole('heading', { name: 'Проверка номенклатуры' })).toBeInTheDocument();
     expect(screen.getByText('Выберите перечень')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toHaveAttribute('src', '/logo.png');
     expect(await screen.findByText('262 статей')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Общий перечень 2002 — в подготовке/ })).toHaveAttribute(
       'href',
@@ -55,7 +55,7 @@ describe('project initialization', () => {
     expect((await screen.findAllByText('262', { exact: true })).length).toBeGreaterThan(0);
     expect(await screen.findByText('Требует проверки исходного текста')).toBeInTheDocument();
     expect(screen.getAllByText('Срок хранения').length).toBeGreaterThan(0);
-    expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toHaveAttribute('src', '/logo.png');
     expect(screen.getByRole('button', { name: '← К перечням' })).toBeInTheDocument();
   });
 
