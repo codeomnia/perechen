@@ -16,11 +16,18 @@ describe('project initialization', () => {
     expect(document.querySelector<HTMLMetaElement>('meta[name="viewport"]')?.content).toContain(
       'width=device-width',
     );
+    expect(document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href).toContain(
+      '/logo.png',
+    );
   });
 
   it('renders the Russian application title', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'Перечень' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Проверка номенклатуры дел' })).toHaveAttribute(
+      'src',
+      '/logo.png',
+    );
   });
 });
