@@ -1,13 +1,17 @@
 import 'fake-indexeddb/auto';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { db } from './data/db';
 import { seedLists } from './data/seed';
 
 beforeEach(async () => {
   await seedLists(db);
+});
+
+afterEach(() => {
+  cleanup();
 });
 
 describe('project initialization', () => {
