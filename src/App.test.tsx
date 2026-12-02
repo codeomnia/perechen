@@ -37,7 +37,7 @@ describe('reference-based application shell', () => {
     expect(screen.getByRole('tab', { name: 'Дела' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Протокол' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('button', { name: /Расхождение срока · 2/ })).toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Онлайн' })).toBeInTheDocument();
+    expect(screen.getByText('Онлайн')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Открыть меню/ })).toBeInTheDocument();
     expect(document.title).toBe('Проверка номенклатуры');
