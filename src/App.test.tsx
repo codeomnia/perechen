@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
@@ -14,67 +14,103 @@ afterEach(() => {
   cleanup();
 });
 
-describe('project initialization', () => {
-  it('sets Russian document metadata, title, favicon, and a mobile viewport', () => {
+describe('reference-based application shell', () => {
+  it('keeps Russian document metadata and removes the old logo favicon', () => {
     const html = readFileSync('index.html', 'utf8');
     const document = new DOMParser().parseFromString(html, 'text/html');
 
     expect(document.documentElement.lang).toBe('ru');
     expect(document.title).toBe('Проверка номенклатуры');
-    expect(document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href).toContain('/logo.png');
-    expect(document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content).toBe(
-      'Проверка номенклатуры дел и актов уничтожения на соответствие перечням типовых архивных документов',
-    );
+    expect(document.querySelector('link[rel="icon"]')).toBeNull();
     expect(document.querySelector<HTMLMetaElement>('meta[name="viewport"]')?.content).toContain(
       'width=device-width',
     );
   });
 
-  it('shows the branded landing page and the seven seeded lists with article counts', async () => {
+  it('starts on the demo check screen with progress, filters, and no logo', async () => {
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Проверка номенклатуры' })).toBeInTheDocument();
-    expect(screen.getByText('Выберите перечень')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toHaveAttribute('src', '/logo.png');
-    expect(await screen.findByText('262 статей')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Проверка: Тест 2024' })).toBeInTheDocument();
+    expect(screen.getByText('Демонстрационные данные · не сохранены')).toBeInTheDocument();
+    expect(screen.getByText('Проверено 4 из 10')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Проверено дел' })).toHaveAttribute('aria-valuenow', '4');
+    expect(screen.getByRole('tab', { name: 'Дела' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Протокол' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('button', { name: /Расхождение срока · 2/ })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Онлайн' })).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Открыть меню/ })).toBeInTheDocument();
+    expect(document.title).toBe('Проверка номенклатуры');
+  });
+
+  it('filters the demo cases and shows a comparison when a case is selected', async () => {
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Расхождение срока · 2/ }));
+    expect(screen.getByText('01-02')).toBeInTheDocument();
+    expect(screen.getByText('01-06')).toBeInTheDocument();
+    expect(screen.queryByText('01-01')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '01-02' }));
+    expect(screen.getByRole('heading', { name: 'Паспорта сделок за 2023 год' })).toBeInTheDocument();
+    expect(screen.getByText('5 лет', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('Постоянно', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText('Статья перечня')).toBeInTheDocument();
+  });
+
+  it('switches to the protocol tab and allows selecting a linked case', async () => {
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Протокол' }));
+    expect(screen.getByRole('tab', { name: 'Протокол' })).toHaveAttribute('aria-selected', 'true');
+    const protocol = screen.getByRole('tabpanel', { name: 'Протокол' });
+    const firstProtocolRow = within(protocol).getByRole('button', { name: /01-01.*101.*Паспорта сделок/ });
+    fireEvent.click(firstProtocolRow);
+    expect(screen.getByRole('heading', { name: 'Паспорта сделок' })).toBeInTheDocument();
+  });
+
+  it('opens the compact navigation and toggles the persisted theme', async () => {
+    render(<App />);
+
+    const menuButton = await screen.findByRole('button', { name: 'Открыть меню' });
+    fireEvent.click(menuButton);
+    expect(screen.getByRole('button', { name: 'Закрыть меню' })).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Включить тёмную тему' }));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'));
+  });
+});
+
+describe('preserved list library', () => {
+  it('shows all seven seeded lists with expected article counts', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Перечни' }));
+
+    expect(await screen.findByRole('heading', { name: 'Перечни документов' })).toBeInTheDocument();
+    const expectedCounts = [262, 1010, 652, 652, 1102, 441, 371];
+    for (const count of expectedCounts) {
+      expect(await screen.findAllByText(`${count} статей`)).toHaveLength(expectedCounts.filter((item) => item === count).length);
+    }
     expect(screen.getByRole('link', { name: /Общий перечень 2002 — в подготовке/ })).toHaveAttribute(
       'href',
       'https://github.com/codeomnia/perechen/issues/2',
     );
-    expect(document.title).toBe('Проверка номенклатуры');
   });
 
-  it('shows the selected list articles, retention periods, and a review warning', async () => {
+  it('shows list articles, review warnings, and the MVD continuation marker', async () => {
     const courts = await db.lists.where('code').equals('pmr-courts-2013').first();
-    if (!courts?.id) throw new Error('В IndexedDB не загружен перечень судов.');
+    const mvd = await db.lists.where('code').equals('pmr-mvd-2015').first();
+    if (!courts?.id || !mvd?.id) throw new Error('В IndexedDB не загружены тестовые перечни.');
+
     render(<App />);
-
-    fireEvent.click(await screen.findByText(courts.title));
-
-    expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeInTheDocument();
-    expect((await screen.findAllByText('262', { exact: true })).length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Перечни' }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(courts.title) }));
     expect(await screen.findByText('Требует проверки исходного текста')).toBeInTheDocument();
     expect(screen.getAllByText('Срок хранения').length).toBeGreaterThan(0);
-    expect(screen.getByRole('img', { name: 'Проверка номенклатуры' })).toHaveAttribute('src', '/logo.png');
-    expect(screen.getByRole('button', { name: '← К перечням' })).toBeInTheDocument();
-  });
 
-  it('marks the МВД article 361 continuation with a distinct subtitle', async () => {
-    const mvd = await db.lists.where('code').equals('pmr-mvd-2015').first();
-    if (!mvd?.id) throw new Error('В IndexedDB не загружен перечень МВД.');
-    render(<App />);
-
-    fireEvent.click(await screen.findByText(mvd.title));
-
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(mvd.title) }));
     expect(await screen.findByText('Продолжение статьи 361')).toBeInTheDocument();
-    expect(await screen.findByText('361', { exact: true })).toBeInTheDocument();
-  });
-
-  it('shows the invitation instead of article cards when no list has been selected', async () => {
-    render(<App />);
-
-    expect(await screen.findByText('Выберите перечень')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Статьи' })).not.toBeInTheDocument();
+    expect(screen.getByText('361', { exact: true })).toBeInTheDocument();
   });
 
   it('shows an empty state for a selected list without articles', async () => {
@@ -87,7 +123,8 @@ describe('project initialization', () => {
 
     try {
       render(<App />);
-      fireEvent.click(await screen.findByText('Пустой тестовый перечень'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Перечни' }));
+      fireEvent.click(screen.getByRole('button', { name: /Пустой тестовый перечень/ }));
       expect(await screen.findByText('В этом перечне пока нет загруженных статей.')).toBeInTheDocument();
     } finally {
       await db.lists.delete(emptyListId);
