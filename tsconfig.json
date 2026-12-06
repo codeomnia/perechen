@@ -1,4 +1,4 @@
-{{
+{
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
@@ -19,8 +19,8 @@
     "paths": {
       "@/*": ["src/*"]
     },
-    "types": ["vite/client"]
+    "types": ["vite/client", "vitest/globals"]
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"],
-  "exclude": ["node_modules", "dist", "src-tauri"]
+  "exclude": ["node_modules", "dist"]
 }
