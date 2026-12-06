@@ -9,11 +9,11 @@ export interface CheckResult {
 }
 
 export function checkCaseAgainstArticle(
-  caseTitle: string,
+  _caseTitle: string,
   caseRetention: string,
-  caseYear: number, // Год начала дела (или год создания)
+  _caseYear: number, // Год начала дела (или год создания)
   articleCode: string,
-  articleTitle: string,
+  _articleTitle: string,
   articleRetention: string,
   articleNote?: string
 ): CheckResult {

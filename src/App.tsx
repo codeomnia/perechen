@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Layout from './app/Layout';
+import Layout from './Layout';
 import DashboardPage from './features/dashboard/DashboardPage';
 import SchedulesPage from './features/schedules/SchedulesPage';
 import NomenclaturesPage from './features/nomenclature/NomenclaturesPage';

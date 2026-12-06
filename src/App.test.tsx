@@ -5,6 +5,6 @@ import App from './App';
 describe('App', () => {
   it('renders', () => {
     render(<App />);
-    expect(screen.getByText(/Дашборд/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Дашборд' })).toBeInTheDocument();
   });
 });
