@@ -13,7 +13,7 @@ import './styles/app.css';
 const APP_NAME = 'Проверка номенклатуры';
 const GENERAL_LIST_ISSUE_URL = 'https://github.com/codeomnia/perechen/issues/2';
 
-type Screen = 'dashboard' | 'lists' | 'nomenclature' | 'acts' | 'photo' | 'settings';
+export type Screen = 'dashboard' | 'lists' | 'nomenclature' | 'acts' | 'photo' | 'settings';
 type ResultStatus = 'matches' | 'attention' | 'mismatch' | 'manual';
 type ResultFilter = 'all' | ResultStatus;
 
@@ -409,7 +409,7 @@ function DemoCheckScreen({
   );
 }
 
-export default function App() {
+export default function App({ initialScreen = 'nomenclature' }: { initialScreen?: Screen } = {}) {
   const lists = useLiveQuery(() => db.lists.orderBy('title').toArray(), []) ?? [];
   const settingsFromDatabase = useLiveQuery(() => db.app_settings.get('app'), []);
   const listIdsKey = lists.map((list) => list.id ?? '').join(',');
@@ -422,7 +422,7 @@ export default function App() {
   ) ?? [];
   const articleCounts = new Map(articleCountEntries);
   const [settings, setSettings] = useState<AppSettings>(defaultAppSettings);
-  const [screen, setScreen] = useState<Screen>('nomenclature');
+  const [screen, setScreen] = useState<Screen>(initialScreen);
   const [selectedListId, setSelectedListId] = useState('');
   const [selectedCaseId, setSelectedCaseId] = useState<string>();
   const [activeTab, setActiveTab] = useState<'cases' | 'protocol'>('cases');
