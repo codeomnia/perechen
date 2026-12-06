@@ -1,7 +1,7 @@
 {
   "name": "perechen",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Проверка номенклатуры дел и актов уничтожения на соответствие перечням типовых архивных документов",
   "type": "module",
   "scripts": {
@@ -9,21 +9,29 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri"
   },
   "dependencies": {
+    "@tauri-apps/api": "^1.6.0",
     "dexie": "^4.0.10",
     "dexie-cloud-addon": "^4.2.0",
     "dexie-react-hooks": "^1.1.7",
     "fuse.js": "^7.5.0",
+    "jspdf": "^2.5.1",
+    "jspdf-autotable": "^3.8.2",
+    "pdfjs-dist": "^4.0.379",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.0.0",
     "read-excel-file": "^9.3.24",
+    "tesseract.js": "^5.1.0",
     "vite-plugin-pwa": "^0.21.1",
-    "workbox-window": "^7.3.0"
+    "workbox-window": "^7.3.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^1.6.0",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
