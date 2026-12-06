@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseListDocument } from '../../scripts/parse-lists.mjs';
+import { parseListDocument } from '../../scripts/parse-lists-test-bridge.cjs';
 
 const fixturePath = resolve(process.cwd(), 'src', 'data', 'fixtures', 'list-parser.html');
 
 describe('парсер перечней', () => {
   it('сохраняет разделы, сроки и примечания, а также сообщает об аномалиях', async () => {
     const source = await readFile(fixturePath, 'utf8');
-    const result = parseListDocument(source, {
+    const result = await parseListDocument(source, {
       code: 'fixture-list',
       title: 'Проверочный перечень',
       source: 'Тестовый фрагмент',
@@ -39,8 +39,8 @@ describe('парсер перечней', () => {
     });
   });
 
-  it('разбирает табличный текст без HTML-разметки', () => {
-    const result = parseListDocument(
+  it('разбирает табличный текст без HTML-разметки', async () => {
+    const result = await parseListDocument(
       'Раздел I. Документы управления\n01-02\tЖурнал регистрации\t5 лет\tПосле закрытия',
       {
         code: 'text-list',
@@ -61,8 +61,8 @@ describe('парсер перечней', () => {
     ]);
   });
 
-  it('сохраняет строки с пустым индексом и несколько сроков хранения', () => {
-    const result = parseListDocument(
+  it('сохраняет строки с пустым индексом и несколько сроков хранения', async () => {
+    const result = await parseListDocument(
       [
         'Номер статьи\tВид документа\tСрок хранения\tСрок хранения\tПримечание',
         '1\t2\t3\t4\t5',
@@ -103,8 +103,8 @@ describe('парсер перечней', () => {
     ]);
   });
 
-  it('присоединяет безиндексный хвост к статье и склеивает перенос слова через дефис', () => {
-    const result = parseListDocument(
+  it('присоединяет безиндексный хвост к статье и склеивает перенос слова через дефис', async () => {
+    const result = await parseListDocument(
       [
         '№\tВид документа\tСрок хранения\tСрок хранения\tПримечание',
         '\t\tМВД ПМР\tПодразделения системы МВД\t',
@@ -134,8 +134,8 @@ describe('парсер перечней', () => {
     });
   });
 
-  it('не присоединяет заголовок раздела к предыдущей статье', () => {
-    const result = parseListDocument(
+  it('не присоединяет заголовок раздела к предыдущей статье', async () => {
+    const result = await parseListDocument(
       [
         '1\tДокумент\t5 лет',
         '\tРаздел II. Отдельный раздел',
@@ -156,7 +156,7 @@ describe('парсер перечней', () => {
     });
   });
 
-  it('отказывается строить данные из таблицы с ненадёжными колонками', () => {
+  it('отказывается строить данные из таблицы с ненадёжными колонками', async () => {
     const source = [
       '┌──────┬──────────────┬───────────────┬───────────┐',
       '└──────┴──────────────┴───────────────┴───────────┘',
@@ -165,11 +165,11 @@ describe('парсер перечней', () => {
       '  3   Инициативные предложения органов власти',
     ].join('\n');
 
-    expect(() => parseListDocument(source, {
+    await expect(parseListDocument(source, {
       code: 'unstructured-list',
       title: 'Неструктурированная таблица',
       source: 'Тестовый фрагмент',
       sourceStatus: 'confirmation_required',
-    })).toThrow('не содержит надёжно разделённых колонок');
+    })).rejects.toThrow('не содержит надёжно разделённых колонок');
   });
 });
