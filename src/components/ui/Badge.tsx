@@ -1,33 +1,7 @@
-import { CSSProperties } from 'react';
-
-type Variant = 'default' | 'success' | 'warning' | 'error' | 'info';
-
-interface Props {
-  children: React.ReactNode;
-  variant?: Variant;
-  style?: CSSProperties;
-}
-
-export default function Badge({ children, variant = 'default', style }: Props) {
-  const colors: Record<Variant, CSSProperties> = {
-    default: { backgroundColor: '#f3f4f6', color: '#374151' },
-    success: { backgroundColor: '#dcfce7', color: '#166534' },
-    warning: { backgroundColor: '#fef9c3', color: '#854d0e' },
-    error: { backgroundColor: '#fee2e2', color: '#991b1b' },
-    info: { backgroundColor: '#dbeafe', color: '#1e40af' },
-  };
-
-  return (
-    <span style={{
-      padding: '4px 8px',
-      borderRadius: '12px',
-      fontSize: '12px',
-      fontWeight: 600,
-      display: 'inline-block',
-      ...colors[variant],
-      ...style
-    }}>
-      {children}
-    </span>
-  );
+import { ReactNode } from 'react';
+type Variant = 'default' | 'success' | 'warning' | 'error';
+export default function Badge({ children, variant = 'default' }: { children: ReactNode; variant?: Variant }) {
+  const colors = { default: { bg: '#f3f4f6', text: '#374151' }, success: { bg: '#dcfce7', text: '#166534' }, warning: { bg: '#fef9c3', text: '#854d0e' }, error: { bg: '#fee2e2', text: '#991b1b' } };
+  const c = colors[variant];
+  return <span style={{ padding: '0.25rem 0.5rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: c.bg, color: c.text }}>{children}</span>;
 }
