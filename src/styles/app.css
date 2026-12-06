@@ -901,23 +901,108 @@ a:focus-visible {
   padding-top: 10px;
 }
 
-.placeholder-view {
-  max-width: 680px;
-  margin: 50px auto;
+.summary-view,
+.acts-view,
+.photo-view {
+  max-width: 1100px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.summary-card {
+  display: grid;
+  min-height: 112px;
+  align-content: space-between;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--color-surface);
-  padding: 28px;
+  padding: 16px;
 }
 
-.placeholder-view h1 {
-  margin-top: 8px;
-}
-
-.placeholder-view > p:last-child {
-  margin: 12px 0 0;
+.summary-card span {
   color: var(--color-muted);
-  line-height: 1.6;
+  font-size: 0.82rem;
+}
+
+.summary-card strong {
+  font-size: 1.8rem;
+}
+
+.saved-record-list {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  padding: 14px;
+}
+
+.saved-record span {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.limitation-card {
+  max-width: 680px;
+  margin-top: 18px;
+  padding: 18px;
+}
+
+.limitation-card h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.limitation-card p {
+  margin: 0 0 18px;
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+.limitation-card p:last-child {
+  margin-bottom: 0;
+}
+
+.error-boundary {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  gap: 12px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: 24px;
+  text-align: center;
+}
+
+.error-boundary h1,
+.error-boundary p {
+  margin: 0;
+}
+
+.error-boundary button {
+  justify-self: center;
+  min-height: 40px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding: 8px 14px;
+  cursor: pointer;
 }
 
 .empty-state {
@@ -1169,6 +1254,10 @@ a:focus-visible {
   .lists-view__grid,
   .settings-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .article-card {

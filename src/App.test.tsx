@@ -97,6 +97,31 @@ describe('preserved list library', () => {
     );
   });
 
+  describe('honest application sections', () => {
+    it('shows saved-state counts on the dashboard', async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Дашборд' }));
+      expect(await screen.findByRole('heading', { name: 'Дашборд' })).toBeInTheDocument();
+      expect(screen.getByText('Номенклатуры')).toBeInTheDocument();
+      expect(screen.getByText('Проверки')).toBeInTheDocument();
+    });
+
+    it('shows an honest empty state for acts', async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Акты об уничтожении' }));
+      expect(await screen.findByRole('heading', { name: 'Акты об уничтожении' })).toBeInTheDocument();
+      expect(screen.getByText('Сохранённых актов пока нет.')).toBeInTheDocument();
+    });
+
+    it('states that OCR and PDF export are unavailable', async () => {
+      render(<App />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Импорт по фото' }));
+      expect(await screen.findByRole('heading', { name: 'Импорт по фото' })).toBeInTheDocument();
+      expect(screen.getByText('OCR ещё не подключён')).toBeInTheDocument();
+      expect(screen.getByText('Экспорт PDF недоступен')).toBeInTheDocument();
+    });
+  });
+
   it('shows list articles, review warnings, and the MVD continuation marker', async () => {
     const courts = await db.lists.where('code').equals('pmr-courts-2013').first();
     const mvd = await db.lists.where('code').equals('pmr-mvd-2015').first();

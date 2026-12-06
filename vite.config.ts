@@ -1,9 +1,32 @@
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      includeAssets: [],
+      manifest: {
+        name: 'Проверка номенклатуры',
+        short_name: 'Проверка',
+        description: 'Проверка номенклатуры дел и актов уничтожения',
+        theme_color: '#315BFF',
+        background_color: '#F7F8FA',
+        display: 'standalone',
+        start_url: '/nomenclature',
+        scope: '/',
+      },
+      workbox: {
+        navigateFallback: '/index.html',
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+      },
+    }),
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

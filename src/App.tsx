@@ -421,6 +421,13 @@ export default function App({ initialScreen = 'nomenclature' }: { initialScreen?
     [listIdsKey],
   ) ?? [];
   const articleCounts = new Map(articleCountEntries);
+  const nomenclatureCount = useLiveQuery(() => db.nomenclatures.count(), []) ?? 0;
+  const actCount = useLiveQuery(() => db.acts.count(), []) ?? 0;
+  const checkCount = useLiveQuery(() => db.check_results.count(), []) ?? 0;
+  const actsFromDatabase = useLiveQuery(
+    () => db.acts.toArray().then((acts) => acts.sort((left, right) => right.createdAt - left.createdAt)),
+    [],
+  ) ?? [];
   const [settings, setSettings] = useState<AppSettings>(defaultAppSettings);
   const [screen, setScreen] = useState<Screen>(initialScreen);
   const [selectedListId, setSelectedListId] = useState('');
@@ -747,12 +754,85 @@ export default function App({ initialScreen = 'nomenclature' }: { initialScreen?
     );
   }
 
-  function renderPlaceholder(title: string, description: string) {
+  function renderDashboardScreen() {
     return (
-      <section className="placeholder-view">
-        <p className="eyebrow">Раздел приложения</p>
-        <h1>{title}</h1>
-        <p>{description}</p>
+      <section className="summary-view" aria-labelledby="dashboard-heading">
+        <div className="page-title">
+          <div>
+            <p className="eyebrow">Сводка</p>
+            <h1 id="dashboard-heading">Дашборд</h1>
+          </div>
+        </div>
+        <div className="summary-grid">
+          <article className="summary-card">
+            <span>Перечни</span>
+            <strong>{lists.length}</strong>
+          </article>
+          <article className="summary-card">
+            <span>Номенклатуры</span>
+            <strong>{nomenclatureCount}</strong>
+          </article>
+          <article className="summary-card">
+            <span>Проверки</span>
+            <strong>{checkCount}</strong>
+          </article>
+          <article className="summary-card">
+            <span>Акты</span>
+            <strong>{actCount}</strong>
+          </article>
+        </div>
+        {checkCount === 0 && (
+          <p className="empty-state empty-state--large">
+            Сохранённых проверок пока нет. Откройте раздел «Номенклатура», чтобы начать работу.
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  function renderActsScreen() {
+    return (
+      <section className="acts-view" aria-labelledby="acts-heading">
+        <div className="page-title">
+          <div>
+            <p className="eyebrow">Уничтожение документов</p>
+            <h1 id="acts-heading">Акты об уничтожении</h1>
+          </div>
+          <span className="count-badge">{actCount}</span>
+        </div>
+        {actsFromDatabase.length > 0 ? (
+          <ul className="saved-record-list">
+            {actsFromDatabase.map((act) => (
+              <li className="saved-record" key={act.id}>
+                <strong>{act.title}</strong>
+                <span>{new Date(act.createdAt).toLocaleDateString('ru-RU')}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty-state empty-state--large">Сохранённых актов пока нет.</p>
+        )}
+      </section>
+    );
+  }
+
+  function renderPhotoScreen() {
+    return (
+      <section className="photo-view" aria-labelledby="photo-heading">
+        <div className="page-title">
+          <div>
+            <p className="eyebrow">Импорт документов</p>
+            <h1 id="photo-heading">Импорт по фото</h1>
+          </div>
+        </div>
+        <div className="panel limitation-card">
+          <h2>OCR ещё не подключён</h2>
+          <p>
+            Загрузка фото и сканов в этой сборке не распознаёт текст. Файлы не отправляются и не сохраняются автоматически.
+          </p>
+          <h2>Экспорт PDF недоступен</h2>
+          <p>Формирование PDF-документов и актов в этой версии не реализовано.</p>
+        </div>
       </section>
     );
   }
@@ -826,9 +906,9 @@ export default function App({ initialScreen = 'nomenclature' }: { initialScreen?
           )}
           {screen === 'lists' && renderListsScreen()}
           {screen === 'settings' && settingsPanel}
-          {screen === 'dashboard' && renderPlaceholder('Дашборд', 'Сводка проверок появится после подключения сохранённых номенклатур.')}
-          {screen === 'acts' && renderPlaceholder('Акты об уничтожении', 'Раздел актов об уничтожении находится в разработке.')}
-          {screen === 'photo' && renderPlaceholder('Импорт по фото', 'Импорт фотографий и сканов с распознаванием текста находится в разработке.')}
+          {screen === 'dashboard' && renderDashboardScreen()}
+          {screen === 'acts' && renderActsScreen()}
+          {screen === 'photo' && renderPhotoScreen()}
           {(notice || error) && screen !== 'nomenclature' && (
             <div className={`feedback${error ? ' feedback--error' : ''}`} role={error ? 'alert' : 'status'}>
               {error || notice}
