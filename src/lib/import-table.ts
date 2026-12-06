@@ -1,71 +1,83 @@
-import * as XLSX from 'xlsx';
-
-export interface ParsedCase {
-  code: string;
-  title: string;
-  retention: string;
-  note: string;
-  year?: number;
+export interface ImportedRow {
+  rowNumber: number;
+  values: Record<string, string>;
 }
 
-export async function parseNomenclatureFile(file: File): Promise<ParsedCase[]> {
-  const data = await file.arrayBuffer();
-  const workbook = XLSX.read(data, { type: 'array' });
-  const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-  
-  // Преобразуем в JSON (массив массивов)
-  const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
-  
-  if (jsonData.length < 2) throw new Error('Файл пуст или не содержит данных');
+export interface ImportedTable {
+  headers: string[];
+  rows: ImportedRow[];
+}
 
-  // Пытаемся определить заголовки
-  const headers = jsonData[0].map((h: any) => String(h).toLowerCase());
-  
-  const findColIndex = (keywords: string[]) => {
-    return headers.findIndex((h: any) => keywords.some(k => h.includes(k)));
-  };
+function stringValue(value: unknown): string {
+  if (value === undefined || value === null) return '';
+  return String(value).trim();
+}
 
-  const idxCode = findColIndex(['код', '№', 'индекс', 'позиция']);
-  const idxTitle = findColIndex(['название', 'заголовок', 'дело', 'наименование']);
-  const idxRetention = findColIndex(['срок', 'хранить', 'лет']);
-  const idxNote = findColIndex(['примечание', 'статья', 'основание']);
-  const idxYear = findColIndex(['год', 'дата', 'за']);
+export async function parseTableFile(file: File): Promise<ImportedTable> {
+  const lowerName = file.name.toLowerCase();
+  let rows: unknown[][];
 
-  const cases: ParsedCase[] = [];
-
-  for (let i = 1; i < jsonData.length; i++) {
-    const row = jsonData[i];
-    if (!row || row.length === 0) continue;
-
-    const getCode = () => (idxCode >= 0 ? String(row[idxCode] || '') : '');
-    const getTitle = () => (idxTitle >= 0 ? String(row[idxTitle] || '') : '');
-    const getRet = () => (idxRetention >= 0 ? String(row[idxRetention] || '') : '');
-    const getNote = () => (idxNote >= 0 ? String(row[idxNote] || '') : '');
-    
-    let yearVal: number | undefined;
-    if (idxYear >= 0) {
-      const yearStr = String(row[idxYear] || '');
-      const match = yearStr.match(/\d{4}/);
-      if (match) yearVal = parseInt(match[0], 10);
+  if (lowerName.endsWith('.csv')) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let text: string;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder('windows-1251').decode(bytes);
     }
-
-    // Пропускаем полностью пустые строки
-    if (!getCode() && !getTitle()) continue;
-
-    cases.push({
-      code: getCode(),
-      title: getTitle(),
-      retention: getRet(),
-      note: getNote(),
-      year: yearVal,
-    });
+    rows = parseCsv(text);
+  } else {
+    const { default: readXlsxFile } = await import('read-excel-file/browser');
+    const sheets = await readXlsxFile(file);
+    rows = sheets[0]?.data ?? [];
   }
 
-  return cases;
+  if (rows.length === 0) return { headers: [], rows: [] };
+  const headers = rows[0].map((value, index) => stringValue(value) || `Колонка ${index + 1}`);
+  const importedRows = rows.slice(1).filter((row) => row.some((value) => stringValue(value))).map((row, offset) => ({
+    rowNumber: offset + 2,
+    values: Object.fromEntries(headers.map((header, index) => [header, stringValue(row[index])])),
+  }));
+
+  return { headers, rows: importedRows };
 }
 
-export async function parseActFile(file: File): Promise<any[]> {
-  // Для актов структура похожая, но могут быть другие названия колонок
-  // Возвращаем сырые данные, маппинг делается в UI
-  return parseNomenclatureFile(file); 
+export function parseImportedTable(file: File): Promise<ImportedTable> {
+  return parseTableFile(file);
+}
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let quoted = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '"') {
+      if (quoted && text[index + 1] === '"') {
+        value += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (character === ',' && !quoted) {
+      row.push(value);
+      value = '';
+    } else if ((character === '\n' || character === '\r') && !quoted) {
+      if (character === '\r' && text[index + 1] === '\n') index += 1;
+      row.push(value);
+      if (row.some((cell) => cell.length > 0)) rows.push(row);
+      row = [];
+      value = '';
+    } else {
+      value += character;
+    }
+  }
+
+  if (value || row.length > 0) {
+    row.push(value);
+    if (row.some((cell) => cell.length > 0)) rows.push(row);
+  }
+  return rows;
 }

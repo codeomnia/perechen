@@ -1,35 +1,51 @@
 import react from '@vitejs/plugin-react';
+import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'robots.txt', 'apple-touch-icon.png'],
+      injectRegister: 'auto',
+      includeAssets: [],
       manifest: {
-        name: 'Перечень',
-        short_name: 'Перечень',
+        name: 'Проверка номенклатуры',
+        short_name: 'Проверка',
         description: 'Проверка номенклатуры дел и актов уничтожения',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#315BFF',
+        background_color: '#F7F8FA',
         display: 'standalone',
-        icons: [
-          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }
-        ]
+        start_url: '/nomenclature',
+        scope: '/',
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-      }
-    })
+        navigateFallback: '/index.html',
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+      },
+    }),
   ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  build: {
+    sourcemap: false,
+    cssCodeSplit: true,
+    minify: false,
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/read-excel-file')) return 'excel';
+          if (id.includes('node_modules/fuse.js')) return 'fuse';
+          if (id.includes('node_modules/dexie') || id.includes('dexie-cloud')) return 'dexie';
+          if (id.includes('node_modules/react')) return 'react';
+        },
+      },
     },
   },
 });

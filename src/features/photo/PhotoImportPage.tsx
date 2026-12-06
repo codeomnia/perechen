@@ -22,7 +22,6 @@ export default function PhotoImportPage() {
       <Card>
         <p>Загрузите фото документа или PDF-скан для автоматического распознавания текста.</p>
         <input type="file" accept="image/*,.pdf" disabled style={{ marginTop: '10px' }} />
-        
         {loading ? (
           <p style={{marginTop: '10px'}}>Распознавание...</p>
         ) : (

@@ -1,24 +1,34 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 
-interface Props { children: ReactNode; }
-interface State { hasError: boolean; error: Error | null; }
+interface ErrorBoundaryProps {
+  children: ReactNode;
+}
 
-export class ErrorBoundary extends Component<Props, State> {
-  public state: State = { hasError: false, error: null };
+interface ErrorBoundaryState {
+  failed: boolean;
+}
 
-  public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { failed: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { failed: true };
   }
 
-  public render() {
-    if (this.state.hasError) {
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Application render failed', error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.failed) {
       return (
-        <div style={{ padding: '2rem', textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-          <h1 style={{ color: '#ef4444' }}>Упс! Что-то пошло не так</h1>
-          <p>Попробуйте обновить страницу или сбросить данные.</p>
-          <button onClick={() => window.location.reload()} style={{ padding: '0.5rem 1rem', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.25rem', cursor: 'pointer', marginRight: '0.5rem' }}>Обновить</button>
-          <details style={{ textAlign: 'left', marginTop: '1rem', background: '#f3f4f6', padding: '1rem', borderRadius: '0.25rem' }}><summary>Детали ошибки</summary><pre style={{ whiteSpace: 'pre-wrap' }}>{this.state.error?.message}</pre></details>
-        </div>
+        <main className="error-boundary" role="alert">
+          <h1>Не удалось открыть приложение</h1>
+          <p>Локальные данные не удалены. Перезагрузите страницу и повторите действие.</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Перезагрузить
+          </button>
+        </main>
       );
     }
     return this.props.children;

@@ -14,6 +14,7 @@ npm install
 npm run dev
 npm run build
 npx tauri build  # Для создания .exe
+```
 
 ## Данные перечней
 
