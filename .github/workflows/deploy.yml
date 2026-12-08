@@ -11,9 +11,12 @@ permissions:
 
 jobs:
   deploy:
-    # Деплой выполняется, только если в репозитории настроены секреты Cloudflare.
-    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     runs-on: ubuntu-latest
+    # Секреты нельзя использовать напрямую в if, поэтому прокидываем их
+    # через переменные окружения уровня job.
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,7 +30,8 @@ jobs:
       - name: Build
         run: npm run build
       - name: Deploy to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler@4 deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
