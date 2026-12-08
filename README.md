@@ -28,8 +28,10 @@ npm run preview    # просмотр собранного приложения
 - Build command: `npm run build`
 - Build output directory: `dist`
 - Node.js: 22 (или 20)
-- Файл `public/_redirects` отдаёт все маршруты на `index.html`, поэтому прямые ссылки
-  вида `/acts/<id>/check` работают при перезагрузке страницы.
+- Прямые ссылки вида `/acts/<id>/check` работают при перезагрузке страницы: воркер
+  раздаёт статику в SPA-режиме (`not_found_handling: "single-page-application"` в `wrangler.jsonc`).
+  При развёртывании на Cloudflare Pages вместо этого нужен файл `public/_redirects`
+  с правилом `/* /index.html 200`.
 
 
 Опубликованная версия: https://perechen.codeomnia.workers.dev/
