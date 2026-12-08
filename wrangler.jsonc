@@ -1,0 +1,11 @@
+{
+  // Приложение раздаётся как статические файлы воркера Cloudflare.
+  // Deep-link маршруты (/acts/<id>/check) обрабатываются SPA-режимом.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "perechen",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
