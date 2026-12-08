@@ -32,6 +32,8 @@ npm run preview    # просмотр собранного приложения
   вида `/acts/<id>/check` работают при перезагрузке страницы.
 
 
+Опубликованная версия: https://perechen.codeomnia.workers.dev/
+
 ## Развёртывание в Cloudflare Workers
 
 Приложение раздаётся как статические файлы воркера: `wrangler.jsonc` указывает каталог `dist`
