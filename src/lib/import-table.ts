@@ -199,3 +199,34 @@ export async function parseActFile(file: File): Promise<ParsedCase[]> {
   const { rows } = await parseTable(file);
   return rows;
 }
+
+/**
+ * Универсальный разбор файла номенклатуры или акта.
+ *
+ * Поддерживаются табличные форматы (Excel, CSV), документы Word
+ * (DOC, DOCX) и PDF — для последних восстанавливается таблица из
+ * текстового слоя.
+ */
+export async function parseImportFile(file: File): Promise<ParsedCase[]> {
+  const name = file.name.toLowerCase();
+
+  if (name.endsWith('.pdf')) {
+    const { extractPdfRows } = await import('./import-pdf');
+    const { mergeArticleRows, rowsToCases } = await import('./import-rows');
+    return rowsToCases(mergeArticleRows(await extractPdfRows(file)));
+  }
+
+  if (name.endsWith('.docx')) {
+    const { extractDocxRows } = await import('./import-docx');
+    const { mergeArticleRows, rowsToCases } = await import('./import-rows');
+    return rowsToCases(mergeArticleRows(await extractDocxRows(file)));
+  }
+
+  if (name.endsWith('.doc')) {
+    const { extractDocRows } = await import('./import-doc');
+    const { mergeArticleRows, rowsToCases } = await import('./import-rows');
+    return rowsToCases(mergeArticleRows(await extractDocRows(file)));
+  }
+
+  return parseNomenclatureFile(file);
+}

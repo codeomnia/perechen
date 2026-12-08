@@ -13,6 +13,7 @@ export default function SettingsPage() {
   const [ocrThreshold, setOcrThreshold] = useState(0.75);
   const [matchThreshold, setMatchThreshold] = useState(0.35);
   const [message, setMessage] = useState('');
+  const [updateMessage, setUpdateMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -51,6 +52,17 @@ export default function SettingsPage() {
       setBusy(false);
     }
   };
+
+  async function handleUpdateCheck() {
+    setUpdateMessage('');
+    try {
+      const { registerSW } = await import('virtual:pwa-register');
+      await registerSW({ immediate: true })(true);
+      setUpdateMessage('Обновление запрошено — страница будет перезагружена.');
+    } catch {
+      setUpdateMessage('Не удалось проверить обновления.');
+    }
+  }
 
   const handleClear = async () => {
     if (!window.confirm('Удалить номенклатуры, акты и результаты проверок?')) return;
@@ -142,6 +154,18 @@ export default function SettingsPage() {
           <div className="disclosure">
             <h3>Синхронизация</h3>
             <SyncPanel />
+          </div>
+
+          <div className="disclosure">
+            <h3>Обновление приложения</h3>
+            <p className="muted small">
+              Приложение работает офлайн и кэширует сборку. После публикации новой версии нажмите
+              кнопку — она загрузит свежую сборку и перезагрузит страницу.
+            </p>
+            <button type="button" className="button button--secondary" onClick={() => void handleUpdateCheck()}>
+              Проверить обновления
+            </button>
+            {updateMessage && <p className="form-message">{updateMessage}</p>}
           </div>
         </Card>
       </div>

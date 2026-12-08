@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, PageHeader } from '@/components/ui';
 import { db } from '@/data/db';
 import { usePageTitle } from '@/lib/page-title';
-import { parseNomenclatureFile, type ParsedCase } from '@/lib/import-table';
+import { parseImportFile, type ParsedCase } from '@/lib/import-table';
 
 interface OcrRow {
   index?: string;
@@ -65,7 +65,7 @@ export default function NomenclatureImportPage() {
     setBusy(true);
     setError('');
     try {
-      const parsed = await parseNomenclatureFile(file);
+      const parsed = await parseImportFile(file);
       if (!parsed.length) throw new Error('В файле не найдено ни одной позиции.');
       setRows(parsed);
       setFileKey((key) => key + 1);
@@ -136,7 +136,7 @@ export default function NomenclatureImportPage() {
               <input
                 key={fileKey}
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept=".xlsx,.xls,.csv,.pdf,.doc,.docx"
                 onChange={(event) => {
                   void handleFile(event.target.files?.[0]);
                 }}

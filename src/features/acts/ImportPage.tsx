@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, PageHeader } from '@/components/ui';
 import { db } from '@/data/db';
 import { usePageTitle } from '@/lib/page-title';
-import { parseActFile, type ParsedCase } from '@/lib/import-table';
+import { parseImportFile, type ParsedCase } from '@/lib/import-table';
 
 export default function ActImportPage() {
   usePageTitle('Импорт акта');
@@ -43,7 +43,7 @@ export default function ActImportPage() {
     setBusy(true);
     setError('');
     try {
-      const parsed = await parseActFile(file);
+      const parsed = await parseImportFile(file);
       if (!parsed.length) throw new Error('В файле не найдено ни одной позиции.');
       setRows(parsed);
       setFileKey((key) => key + 1);
@@ -106,11 +106,11 @@ export default function ActImportPage() {
           <h2>Данные акта</h2>
           <div className="stack-form">
             <label className="field">
-              <span>Файл с позициями акта (.xlsx, .csv)</span>
+              <span>Файл с позициями акта (.xlsx, .csv, .pdf, .doc, .docx)</span>
               <input
                 key={fileKey}
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept=".xlsx,.xls,.csv,.pdf,.doc,.docx"
                 onChange={(event) => {
                   void handleFile(event.target.files?.[0]);
                 }}
