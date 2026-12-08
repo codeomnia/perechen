@@ -1,10 +1,3 @@
-import courts from './pmr-courts-2013.json';
-import education from './pmr-education-2020.json';
-import general2020 from './pmr-general-2020.json';
-import general2021 from './pmr-general-2021.json';
-import health from './pmr-health-2020.json';
-import mvd from './pmr-mvd-2015.json';
-import social from './pmr-social-2020.json';
 import { db, type ArticleRecord, type ListRecord, type PerechenDatabase } from './db';
 
 interface SeedDocument {
@@ -12,36 +5,41 @@ interface SeedDocument {
   articles: Omit<ArticleRecord, 'list_id'>[];
 }
 
+/**
+ * Файлы с производными данными перечней лежат рядом и загружаются
+ * отдельными чанками: основной бандл приложения остаётся лёгким,
+ * а перечни подгружаются сразу после старта.
+ */
+const dataModules = import.meta.glob<unknown>('./pmr-*.json');
+
 function parseSourceStatus(status: string): ListRecord['sourceStatus'] {
   if (status === 'confirmed' || status === 'confirmation_required') return status;
-  throw new Error(`Неизвестный статус источника перечня: ${status}`);
+  throw new Error('Неизвестный статус источника перечня: ' + status);
 }
 
-function toSeedDocument(document: typeof general2020): SeedDocument {
+function toSeedDocument(document: { default: SeedDocument }): SeedDocument {
+  const source = document.default;
   return {
     list: {
-      code: document.list.code,
-      title: document.list.title,
-      source: document.list.source,
-      sourceStatus: parseSourceStatus(document.list.sourceStatus),
+      code: source.list.code,
+      title: source.list.title,
+      source: source.list.source,
+      sourceStatus: parseSourceStatus(source.list.sourceStatus),
     },
-    articles: document.articles,
+    articles: source.articles,
   };
 }
 
-const seedDocuments: SeedDocument[] = [
-  toSeedDocument(general2020),
-  toSeedDocument(general2021),
-  toSeedDocument(courts),
-  toSeedDocument(mvd),
-  toSeedDocument(health),
-  toSeedDocument(education),
-  toSeedDocument(social),
-];
+export async function seedLists(database: PerechenDatabase = db): Promise<void> {
+  const documents: SeedDocument[] = [];
 
-export async function seedLists(database: PerechenDatabase = db) {
+  for (const path of Object.keys(dataModules).sort()) {
+    const module = (await dataModules[path]()) as { default: SeedDocument };
+    documents.push(toSeedDocument(module));
+  }
+
   await database.transaction('rw', database.lists, database.articles, async () => {
-    for (const document of seedDocuments) {
+    for (const document of documents) {
       const existing = await database.lists.where('code').equals(document.list.code).first();
       if (existing) continue;
 

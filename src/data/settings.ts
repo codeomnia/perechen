@@ -4,6 +4,7 @@ export const defaultAppSettings: AppSettings = {
   key: 'app',
   theme: 'system',
   ocrThreshold: 0.75,
+  matchThreshold: 0.35,
   sync: {
     databaseUrl: '',
     inviteUrl: '',
@@ -12,18 +13,27 @@ export const defaultAppSettings: AppSettings = {
 };
 
 export async function getAppSettings(database: PerechenDatabase = db) {
-  return (await database.app_settings.get('app')) ?? defaultAppSettings;
+  const stored = (await database.app_settings.get('app')) ?? defaultAppSettings;
+  return {
+    ...stored,
+    matchThreshold: stored.matchThreshold ?? defaultAppSettings.matchThreshold,
+  };
 }
 
 export async function saveAppSettings(
   database: PerechenDatabase,
-  settings: Omit<AppSettings, 'key'>,
+  settings: Omit<AppSettings, 'key' | 'matchThreshold'> & { matchThreshold?: number },
 ) {
   if (!Number.isFinite(settings.ocrThreshold) || settings.ocrThreshold < 0 || settings.ocrThreshold > 1) {
     throw new RangeError('Порог OCR должен быть числом от 0 до 1.');
   }
 
-  const savedSettings: AppSettings = { key: 'app', ...settings };
+  const matchThreshold = settings.matchThreshold ?? defaultAppSettings.matchThreshold;
+  if (!Number.isFinite(matchThreshold) || matchThreshold < 0.05 || matchThreshold > 0.9) {
+    throw new RangeError('Порог подбора статьи должен быть числом от 0.05 до 0.9.');
+  }
+
+  const savedSettings: AppSettings = { key: 'app', ...settings, matchThreshold };
   await database.app_settings.put(savedSettings);
   return savedSettings;
 }

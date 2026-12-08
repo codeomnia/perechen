@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { seedLists } from './data/seed';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/layout.css';
 
 void seedLists().catch((error: unknown) => {
   console.error('Не удалось загрузить исходные перечни в IndexedDB:', error);

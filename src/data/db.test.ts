@@ -96,10 +96,11 @@ describe('локальная база данных', () => {
     expect(await database.lists.where('code').equals('pmr-general-2020').first()).toMatchObject({
       title: 'Изменено пользователем',
     });
-    expect(await database.lists.count()).toBe(7);
+    expect(await database.lists.count()).toBe(8);
 
     const expectedArticleCounts = {
       'pmr-courts-2013': 262,
+      'pmr-general-2002': 523,
       'pmr-education-2020': 1010,
       'pmr-general-2020': 652,
       'pmr-general-2021': 652,
@@ -125,7 +126,7 @@ describe('локальная база данных', () => {
         seenIndexes.add(key);
       }
     }
-    expect(totalArticleCount).toBe(4490);
+    expect(totalArticleCount).toBe(5013);
 
     expect(await database.lists.where('code').equals('pmr-general-2021').first()).toMatchObject({
       source: 'Приказ Государственной службы управления документацией и архивами ПМР от 15.06.2021 № 58; регистрационный № 10403 от 21.07.2021; САЗ 21-29',

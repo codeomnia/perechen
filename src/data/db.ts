@@ -31,6 +31,10 @@ export interface NomenclatureRecord {
   title: string;
   createdAt: number;
   updatedAt: number;
+  /** Перечень, по которому выполняется проверка. */
+  listCode?: string;
+  /** Год, на который составлена номенклатура. */
+  year?: number;
 }
 
 export interface NomenclatureItemRecord {
@@ -39,6 +43,14 @@ export interface NomenclatureItemRecord {
   index: string;
   title: string;
   notes: string;
+  /** Срок хранения по номенклатуре. */
+  retention?: string;
+  /** Год создания дела. */
+  year?: number;
+  /** Номер статьи перечня, если он указан в файле. */
+  articleIndex?: string;
+  /** Количество дел. */
+  quantity?: number;
 }
 
 export interface ActRecord {
@@ -46,6 +58,14 @@ export interface ActRecord {
   title: string;
   createdAt: number;
   updatedAt: number;
+  /** Номер акта. */
+  number?: string;
+  /** Дата акта. */
+  date?: string;
+  /** Перечень, по которому выполняется проверка. */
+  listCode?: string;
+  /** Номенклатура, к которой относится акт. */
+  nomenclatureId?: string;
 }
 
 export interface ActItemRecord {
@@ -54,6 +74,22 @@ export interface ActItemRecord {
   index: string;
   title: string;
   notes: string;
+  /** Срок хранения, указанный в акте. */
+  retention?: string;
+  /** Год создания дела. */
+  year?: number;
+  /** Номер статьи перечня. */
+  articleIndex?: string;
+  /** Количество дел. */
+  quantity?: number;
+  /** Итог проверки позиции. */
+  status?: string;
+  /** Комментарий специалисту. */
+  comment?: string;
+  /** Наименование сопоставленной статьи. */
+  articleTitle?: string;
+  /** Дата окончания хранения. */
+  storeUntil?: string;
 }
 
 export interface CheckResultRecord {
@@ -82,6 +118,8 @@ export interface AppSettings {
   key: 'app';
   theme: AppTheme;
   ocrThreshold: number;
+  /** Порог нечёткого подбора статьи перечня. */
+  matchThreshold: number;
   sync: SyncConfiguration;
 }
 
