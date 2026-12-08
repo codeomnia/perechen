@@ -41,6 +41,15 @@ export async function saveSyncConfiguration(
 }
 
 export async function loginToCloud() {
-  if (!db.cloud) throw new Error('Dexie Cloud не настроен.');
-  await db.cloud.login();
+  if (!db.cloud) throw new Error('Dexie Cloud недоступен в этой сборке.');
+  try {
+    await db.cloud.login();
+  } catch (error) {
+    if (error instanceof Error && /databaseUrl|not configured|no database/i.test(error.message)) {
+      throw new Error(
+        'Синхронизация не настроена: укажите адрес базы Dexie Cloud в настройках приложения.'
+      );
+    }
+    throw error instanceof Error ? error : new Error('Не удалось войти в Dexie Cloud.');
+  }
 }
