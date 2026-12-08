@@ -4,6 +4,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "perechen",
   "compatibility_date": "2026-12-08",
+  // Идентификатор аккаунта не является секретом — его можно хранить в репозитории,
+  // тогда в GitHub Actions нужен только CLOUDFLARE_API_TOKEN.
+  "account_id": "ab58091e043280167416d9c0997c6386",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
